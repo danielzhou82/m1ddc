@@ -1,3 +1,12 @@
+> **Fork note.** This fork builds the tool as `ddc` and installs it to `~/.local/bin` (`make && make install`, no sudo).
+> On top of upstream it adds:
+>
+> - any VCP code as a control, in decimal or hex: `ddc get 0xDC`, `ddc set 0xDC 3`
+> - `ddc caps` to print the display's DDC capabilities string
+> - `display name=<text>` to select a display by a case-insensitive substring of its product name
+>
+> Upstream: https://github.com/waydabber/m1ddc
+
 # m1ddc
 
 This little tool controls external displays using DDC/CI on Apple Silicon Macs, including displays connected through USB-C/DisplayPort Alt Mode and supported built-in HDMI ports. Useful to embed in various scripts.

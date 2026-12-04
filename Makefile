@@ -1,8 +1,8 @@
 # -- VARIABLES
 
 # Project name
-NAME =		m1ddc
-LIB = 		lib$(NAME)
+NAME =		ddc
+LIB = 		libm1ddc
 
 # Compiler
 CC =		clang
@@ -24,7 +24,7 @@ AR =		ar -rcs
 INC_DIR =	headers
 SRC_DIR =	sources
 LIB_DIR =	library
-BIN_DIR =	/usr/local/bin
+BIN_DIR ?=	$(HOME)/.local/bin
 
 # The public header is assembled in this order. i2c and avservice use types from ioregistry.
 SOURCES =	ioregistry \
@@ -121,7 +121,7 @@ re: fclean all
 
 install:
 	/bin/mkdir -p $(BIN_DIR)
-	sudo /usr/bin/install -s -m 0755 $(NAME) $(BIN_DIR)
+	/usr/bin/install -s -m 0755 $(NAME) $(BIN_DIR)
 
 .PHONY: all lib clean fclean re install
 

@@ -21,15 +21,15 @@ static void printUsage() {
     "Alt Mode or a supported built-in HDMI port.\n"
     "\n"
     "Usage\n"
-    "  m1ddc [options] [display <selector>] <command> <control> [value]\n"
-    "  m1ddc display list [all] [detailed]\n"
-    "  m1ddc help\n"
+    "  ddc [options] [display <selector>] <command> <control> [value]\n"
+    "  ddc display list [all] [detailed]\n"
+    "  ddc help\n"
     "\n"
     "Examples\n"
-    "  m1ddc get luminance\n"
-    "  m1ddc chg volume -10\n"
-    "  m1ddc display 1 set contrast 50\n"
-    "  m1ddc --read-wait 80 display serial=SALMQS134621 get input\n"
+    "  ddc get luminance\n"
+    "  ddc chg volume -10\n"
+    "  ddc display 1 set contrast 50\n"
+    "  ddc --read-wait 80 display serial=SALMQS134621 get input\n"
     "\n"
     "Options (before the command or display selector, in any order)\n"
     "  -v, --verbose     Print which display is used.\n"
@@ -250,20 +250,20 @@ int main(int argc, char** argv) {
             char *end = NULL;
             long ms = argc > 1 ? strtol(argv[1], &end, 10) : 0;
             if (argc < 2 || end == argv[1] || *end != '\0' || ms < 1 || ms > DDC_READ_WAIT_MAX_MS) {
-                writeToStdOut([NSString stringWithFormat:@"--read-wait needs a whole number of milliseconds, 1 to %d! Enter 'm1ddc help' for help!\n", DDC_READ_WAIT_MAX_MS]);
+                writeToStdOut([NSString stringWithFormat:@"--read-wait needs a whole number of milliseconds, 1 to %d! Enter 'ddc help' for help!\n", DDC_READ_WAIT_MAX_MS]);
                 return EXIT_FAILURE;
             }
             ddcReadWait = (useconds_t)(ms * 1000);
             argv += 2;
             argc -= 2;
         } else {
-            writeToStdOut([NSString stringWithFormat:@"Unknown option '%s'! Enter 'm1ddc help' for help!\n", argv[0]]);
+            writeToStdOut([NSString stringWithFormat:@"Unknown option '%s'! Enter 'ddc help' for help!\n", argv[0]]);
             return EXIT_FAILURE;
         }
     }
 
     if (argc < 2 && !STR_EQ(argv[0], "caps")) {
-        writeToStdOut(@"Missing parameter! Enter 'm1ddc help' for help!\n");
+        writeToStdOut(@"Missing parameter! Enter 'ddc help' for help!\n");
         return EXIT_FAILURE;
     }
 
@@ -365,7 +365,7 @@ int main(int argc, char** argv) {
     }
 
     if (argc < 1 || (argc < 2 && !STR_EQ(argv[0], "caps"))) {
-        writeToStdOut(@"Missing parameter! Enter 'm1ddc help' for help!\n");
+        writeToStdOut(@"Missing parameter! Enter 'ddc help' for help!\n");
         return EXIT_FAILURE;
     }
 
@@ -392,7 +392,7 @@ int main(int argc, char** argv) {
 
     // Checking that packet.data[2] is not 0 (invalid command)
     if (packet.data[2] == 0) {
-        writeToStdOut(@"Invalid command! Enter 'm1ddc help' for help!\n");
+        writeToStdOut(@"Invalid command! Enter 'ddc help' for help!\n");
         return EXIT_FAILURE;
     }
 
@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
 
     if (STR_EQ(argv[0], "set") || STR_EQ(argv[0], "chg") ) {
         if (argc < 3) {
-            writeToStdOut(@"Missing value! Enter 'm1ddc help' for help!\n");
+            writeToStdOut(@"Missing value! Enter 'ddc help' for help!\n");
             return EXIT_FAILURE;
         }
 
@@ -428,6 +428,6 @@ int main(int argc, char** argv) {
         writeToStdOut([NSString stringWithFormat:@"Writing %i\n", writeValue]);
         return EXIT_SUCCESS;
     }
-    writeToStdOut(@"Use 'set', 'get', 'max', 'chg' as first parameter! Enter 'm1ddc help' for help!\n");
+    writeToStdOut(@"Use 'set', 'get', 'max', 'chg' as first parameter! Enter 'ddc help' for help!\n");
     return EXIT_FAILURE;
 }
