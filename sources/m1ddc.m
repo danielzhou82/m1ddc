@@ -66,12 +66,15 @@ static void printUsage() {
     "  kvm (k)                      Dell KVM. USB 1-4 order = 1728, next device = 65280.\n"
     "  asus-kvm                     ASUS USB upstream (e.g. XG27UCDMG, Auto KVM disabled).\n"
     "                               USB-B = 2, USB-C = 3.\n"
+    "  <vcp code>                   Any other VCP code in decimal or hex, e.g. 0xDC (picture mode).\n"
+    "                               See 'caps' for the codes a display supports.\n"
     "\n"
     "Display selection\n"
     "  display list [detailed]      List displays from the macOS scan (up to %d online displays).\n"
     "  display N                    Select a number from 'display list', starting at 1.\n"
     "  display [method=]<id>        Select by identifier. Use 'display list detailed' for attributes.\n"
     "    id=<display_id>            uuid=<system_uuid> (default)       edid=<edid_uuid>\n"
+    "    name=<text>                First display whose product name contains <text>, case-insensitive\n"
     "    seid=<alphanumeric_serial>:<edid_uuid>\n"
     "    basic=<vendor>:<model>:<serial>\n"
     "    ext=<vendor>:<model>:<serial>:<manufacturer>:<alphanumeric_serial>:<product_name>\n"
@@ -196,6 +199,13 @@ static UInt8 attrCodeFromCommand(char *command) {
     else if (STR_EQ(command, "pbp-input") || STR_EQ(command, "pi")) { return PBP_INPUT; }
     else if (STR_EQ(command, "kvm") || STR_EQ(command, "k")) { return KVM; }
     else if (STR_EQ(command, "asus-kvm")) { return ASUS_KVM; }
+
+    // Any other VCP code, in decimal (220) or hexadecimal (0xDC)
+    char *end = NULL;
+    long code = strtol(command, &end, 0);
+    if (end != command && *end == '\0' && code > 0 && code <= 0xFF) {
+        return (UInt8)code;
+    }
     return 0x00;
 }
 

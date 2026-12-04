@@ -160,6 +160,18 @@ DisplayInfos* selectDisplay(DisplayInfos *displays, int connectedDisplays, char 
         displayIdentifier = delimiter + 1;
     }
 
+    // Product name, matched as a case-insensitive substring
+    if (STR_EQ(identificationMethod, "name")) {
+        NSString *needle = [NSString stringWithUTF8String:displayIdentifier];
+        for (int i = 0; i < connectedDisplays; i++) {
+            NSString *name = displays[i].productName;
+            if (name != nil && [name rangeOfString:needle options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                return displays + i;
+            }
+        }
+        return NULL;
+    }
+
     // Searching for display that matchs the identifier for the given identification method
     for (int i = 0; i < connectedDisplays; i++) {
         const char *displayValue = getDisplayIdentifier(displays + i, identificationMethod).UTF8String;
