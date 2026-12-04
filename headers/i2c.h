@@ -30,6 +30,8 @@
 # define DDC_READ_ATTEMPTS	4		// Times a read is retried until the reply is valid
 # define DDC_RETRY_WAIT		50000	// Between read attempts
 # define DDC_BUFFER_SIZE	256
+# define DDC_CAPS_FRAGMENT_MAX	32		// Data bytes in one Capabilities Reply fragment
+# define DDC_CAPS_MAX_LENGTH	4096	// Longest capabilities string read
 
 
 typedef struct {
@@ -63,6 +65,10 @@ IOReturn	performDDCReadAtChipAddress(IOAVServiceRef avService, UInt32 chipAddres
 DDCReplyStatus	checkDDCReply(UInt8 *data, UInt8 attrCode);
 
 DDCValue	convertI2CtoDDC(char *i2cBytes);
+
+// Reads the capabilities string (Capabilities Request 0xF3) fragment by fragment into `out`, NUL-terminated.
+// Returns its length, or -1 when a fragment gets no valid reply (the last I/O error goes to *err).
+int			readDDCCapabilities(IOAVServiceRef avService, UInt32 chipAddress, char *out, int outSize, IOReturn *err);
 
 // External functions
 

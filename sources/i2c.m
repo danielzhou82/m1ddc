@@ -111,3 +111,62 @@ DDCValue convertI2CtoDDC(char *i2cBytes) {
 
     return displayAttr;
 }
+
+// DDC/CI Capabilities Request: 0x83 (length 3), opcode 0xF3, 16-bit offset, checksum. The display answers
+// with a Capabilities Reply: source 0x6E, 0x80 | length, opcode 0xE3, the same offset, up to 32 bytes of
+// the string, then a checksum (0x50 XOR every byte before it). The host asks again at offset + bytes
+// received until a fragment comes back empty.
+int readDDCCapabilities(IOAVServiceRef avService, UInt32 chipAddress, char *out, int outSize, IOReturn *err) {
+    int length = 0;
+    *err = kIOReturnSuccess;
+
+    while (length < outSize - 1) {
+        UInt8 request[5] = {0x83, 0xF3, (UInt8)(length >> 8), (UInt8)(length & 0xFF), 0};
+        request[4] = 0x6E ^ DEFAULT_INPUT_ADDRESS ^ request[0] ^ request[1] ^ request[2] ^ request[3];
+
+        int received = -1;
+        for (int attempt = 1; attempt <= DDC_READ_ATTEMPTS && received < 0; ++attempt) {
+            if (attempt > 1) {
+                usleep(DDC_RETRY_WAIT);
+            }
+            usleep(DDC_WAIT);
+            if ((*err = IOAVServiceWriteI2C(avService, chipAddress, DEFAULT_INPUT_ADDRESS, request, sizeof(request)))) {
+                continue;
+            }
+            UInt8 reply[DDC_CAPS_FRAGMENT_MAX + 6] = {0};
+            usleep(ddcReadWait);
+            if ((*err = IOAVServiceReadI2C(avService, chipAddress, DEFAULT_INPUT_ADDRESS, reply, sizeof(reply)))) {
+                continue;
+            }
+            int payload = reply[1] & 0x7F;     // opcode + offset + data
+            if (reply[0] != 0x6E || !(reply[1] & 0x80) || reply[2] != 0xE3
+                || payload < 3 || payload > DDC_CAPS_FRAGMENT_MAX + 3
+                || ((reply[3] << 8) | reply[4]) != length) {
+                continue;
+            }
+            UInt8 checksum = 0x50;
+            for (int i = 0; i < payload + 2; ++i) {
+                checksum ^= reply[i];
+            }
+            if (checksum != reply[payload + 2]) {
+                continue;
+            }
+            received = payload - 3;
+            if (received > outSize - 1 - length) {
+                received = outSize - 1 - length;
+            }
+            memcpy(out + length, reply + 5, received);
+        }
+
+        if (received < 0) {
+            out[length] = '\0';
+            return -1;
+        }
+        if (received == 0) {
+            break;
+        }
+        length += received;
+    }
+    out[length] = '\0';
+    return length;
+}

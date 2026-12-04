@@ -42,6 +42,8 @@ static void printUsage() {
     "  set <control> <value>  Write the value directly and print 'Writing N' on success.\n"
     "  chg <control> <delta>  Add a signed delta to the current value, clamp the result\n"
     "                         to 0 through the reported maximum, then write it and print 'Writing N'.\n"
+    "  caps                   Print the display's DDC capabilities string (supported VCP codes\n"
+    "                         and their accepted values).\n"
     "\n"
     "  get and max accept any control the display supports reading. chg needs both the current\n"
     "  and maximum values. Each read gets up to %d attempts. An 'Unsupported VCP code' reply\n"
@@ -232,7 +234,7 @@ int main(int argc, char** argv) {
     argc -= 1;
 
     // Let the option parser diagnose a missing --read-wait value.
-    if (argc == 0 || (argc == 1 && !STR_EQ(argv[0], "--read-wait"))) {
+    if (argc == 0 || (argc == 1 && !STR_EQ(argv[0], "--read-wait") && !STR_EQ(argv[0], "caps"))) {
         printUsage();
         return argc && STR_EQ(argv[0], "help") ? EXIT_FAILURE : EXIT_SUCCESS;
     }
@@ -260,7 +262,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (argc < 2) {
+    if (argc < 2 && !STR_EQ(argv[0], "caps")) {
         writeToStdOut(@"Missing parameter! Enter 'm1ddc help' for help!\n");
         return EXIT_FAILURE;
     }
@@ -362,13 +364,26 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    if (argc < 2) {
+    if (argc < 1 || (argc < 2 && !STR_EQ(argv[0], "caps"))) {
         writeToStdOut(@"Missing parameter! Enter 'm1ddc help' for help!\n");
         return EXIT_FAILURE;
     }
 
     if (verbose) {
         writeToStdOut([NSString stringWithFormat:@"Using display: %@ [%@]\n", selectedDisplay->productName, selectedDisplay->uuid ?: selectedDisplay->alphNumSerial ?: @"-"]);
+    }
+
+    if (STR_EQ(argv[0], "caps")) {
+        char caps[DDC_CAPS_MAX_LENGTH];
+        IOReturn err;
+        int length = readDDCCapabilities(transport.service, transport.chipAddress, caps, sizeof(caps), &err);
+        if (length < 0) {
+            writeToStdOut(err ? [NSString stringWithFormat:@"DDC communication failure: %s\n", mach_error_string(err)]
+                              : @"DDC communication failure: no valid reply\n");
+            return EXIT_FAILURE;
+        }
+        writeToStdOut([NSString stringWithFormat:@"%s\n", caps]);
+        return EXIT_SUCCESS;
     }
 
     DDCValue displayAttr = {-1, -1};
